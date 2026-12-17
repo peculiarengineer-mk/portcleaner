@@ -1,0 +1,583 @@
+/* ============================================================
+   PortCleaner — Native Menu Bar Popover (v3 HIG & WCAG 2.2)
+   Compact 360x470 utility popover powered by tokens.css.
+   Light: :root | Dark: body.dark-theme
+   ============================================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+input {
+  font-family: inherit;
+  color: var(--ink);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ----------------------------------------------------------------
+   Shell layout (360 x 470, zero horizontal scroll)
+   ---------------------------------------------------------------- */
+.popover-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* ----------------------------------------------------------------
+   Smart Command Bar
+   ---------------------------------------------------------------- */
+.command-bar {
+  flex-shrink: 0;
+  padding: 10px 12px 9px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.command-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px 0 10px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+
+.command-input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.search-icon {
+  flex-shrink: 0;
+  color: var(--ink-2);
+}
+
+.command-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  font-size: var(--fs-md);
+  color: var(--ink);
+  outline: none;
+}
+
+.command-input::placeholder {
+  color: var(--ink-2);
+  opacity: 0.78;
+}
+
+.quick-free-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease), transform 80ms var(--ease);
+}
+
+.quick-free-btn:hover {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
+.quick-free-btn:active {
+  transform: scale(0.97);
+}
+
+/* ----------------------------------------------------------------
+   Scrollable Port List
+   ---------------------------------------------------------------- */
+.port-list-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.port-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0 10px;
+}
+
+.port-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.port-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.port-list::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.port-list::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink-2);
+}
+
+.section-header {
+  padding: 10px 12px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.section-header:first-child {
+  padding-top: 6px;
+}
+
+/* ----------------------------------------------------------------
+   Port Row (~50px height, generous breathing room)
+   ---------------------------------------------------------------- */
+.port-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  transition: background-color 100ms var(--ease);
+}
+
+.port-row:hover {
+  background: var(--surface-2);
+}
+
+.port-row.is-active {
+  background: var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.port-row.is-stopping {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Left: Pin star + clickable :port pill */
+.row-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ink-2);
+  opacity: 0;
+  transition: opacity 100ms var(--ease), color 100ms var(--ease);
+}
+
+.port-row:hover .pin-btn,
+.port-row.is-active .pin-btn,
+.pin-btn:focus-visible {
+  opacity: 0.72;
+}
+
+.pin-btn:hover {
+  opacity: 1;
+  color: var(--star);
+}
+
+.pin-btn.is-pinned {
+  opacity: 1;
+  color: var(--star);
+}
+
+.port-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: border-color 100ms var(--ease), background-color 100ms var(--ease);
+}
+
+.port-pill:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.port-pill-arrow {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--ink-2);
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity 100ms var(--ease), width 100ms var(--ease);
+}
+
+.port-pill:hover .port-pill-arrow,
+.port-pill:focus-visible .port-pill-arrow {
+  opacity: 1;
+  width: 10px;
+}
+
+/* Middle: Process name + muted PID/memory metadata */
+.row-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.process-name {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.process-sub {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+/* Right: Action pills */
+.row-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stop-pill {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 110ms var(--ease), border-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.stop-pill:hover,
+.stop-pill:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.protected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 110ms var(--ease), color 110ms var(--ease), background-color 110ms var(--ease);
+}
+
+.protected-pill:hover,
+.protected-pill:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.protected-lock-icon {
+  flex-shrink: 0;
+}
+
+.confirm-cancel-pill {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 100ms var(--ease);
+}
+
+.confirm-cancel-pill:hover {
+  background: var(--bg);
+}
+
+.confirm-stop-pill {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 100ms var(--ease), color 100ms var(--ease);
+}
+
+.confirm-stop-pill:hover,
+.confirm-stop-pill:focus-visible {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--accent-ink);
+}
+
+/* ----------------------------------------------------------------
+   Empty State
+   ---------------------------------------------------------------- */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  text-align: center;
+  gap: 4px;
+}
+
+.empty-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.empty-subtitle {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+/* ----------------------------------------------------------------
+   Non-blocking Feedback Toast (bottom of list)
+   ---------------------------------------------------------------- */
+.toast-host {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  z-index: 20;
+}
+
+.popover-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  box-shadow: var(--pop-shadow);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+}
+
+.popover-toast.is-error .toast-text {
+  color: var(--toast-danger);
+}
+
+.toast-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast-check {
+  color: var(--toast-ok);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.toast-copy-btn {
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(244, 242, 234, 0.24);
+  color: var(--toast-ink);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 100ms var(--ease);
+}
+
+.toast-copy-btn:hover {
+  background: rgba(244, 242, 234, 0.14);
+}
+
+/* ----------------------------------------------------------------
+   Minimal Footer
+   ---------------------------------------------------------------- */
+.popover-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 10px 0 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.footer-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color 100ms var(--ease), background-color 100ms var(--ease);
+}
+
+.footer-link-btn:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.footer-arrow {
+  font-size: 11px;
+}
+
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.footer-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  transition: color 100ms var(--ease), background-color 100ms var(--ease);
+}
+
+.footer-icon-btn:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.footer-icon-btn.is-spinning svg {
+  animation: popover-spin 650ms linear infinite;
+}
+
+@keyframes popover-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

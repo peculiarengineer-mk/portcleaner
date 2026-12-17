@@ -1,0 +1,124 @@
+/* ============================================================
+   PortCleaner — shared design tokens · "Precision instrument"
+   Warm paper shell, near-black ink, one signal-orange accent
+   used like a hardware indicator. Braun/Rams lineage.
+   Single source of truth for styles.css and preferences.css.
+   Light: :root
+   Dark: body.dark-theme (main window) + [data-theme="dark"] (prefs)
+   ============================================================ */
+
+/* ----------------------------------------------------------------
+   1. Light theme — paper instrument
+   ---------------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --bg: #efece6;             /* warm paper shell */
+  --surface: #fcfbf8;        /* cards, table — warm white */
+  --surface-2: #e7e3da;      /* wells, chips, hovers */
+  --ink: #181610;            /* primary text — warm near-black */
+  --ink-2: #6e6a5e;          /* secondary text */
+  --ink-3: #a6a092;          /* tertiary / placeholders */
+  --line: #ddd8cc;           /* hairline borders */
+  --line-strong: #c6c0b1;
+
+  /* Accent — signal orange, used like an indicator light */
+  --accent: #d84304;
+  --accent-hover: #b73803;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe9de;
+
+  /* Semantic */
+  --danger: #b3261e;         /* deep crimson — distinct from accent */
+  --danger-hover: #951f18;
+  --danger-soft: #f9e9e7;
+  --warn: #92660a;
+  --warn-soft: #f7efd9;
+  --ok: #34734d;
+  --ok-soft: #e7f1e9;
+  --info: #45565c;
+  --info-soft: #e9eff1;
+
+  /* Star / favorite */
+  --star: #d98e0b;
+
+  /* Toast — pinned dark in both themes */
+  --toast-bg: #181610;
+  --toast-ink: #f4f2ea;
+  --toast-ok: #8ed3a8;
+  --toast-danger: #f0958d;
+  --toast-warn: #e7c269;
+
+  /* Type */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, "Cascadia Mono", monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 20px;
+
+  /* Geometry — square-shouldered, instrument-like */
+  --r-sm: 3px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --row-h: 40px;
+  --pad: 16px;
+
+  /* Elevation (popovers only — flat everywhere else) */
+  --pop-shadow: 0 8px 28px rgba(35, 28, 12, 0.16), 0 1px 3px rgba(35, 28, 12, 0.10);
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ----------------------------------------------------------------
+   2. Dark theme — black instrument; both selectors so the
+      main + prefs windows match
+   ---------------------------------------------------------------- */
+body.dark-theme,
+[data-theme="dark"] {
+  --bg: #141310;
+  --surface: #1d1b17;
+  --surface-2: #28251f;
+  --ink: #ece9e1;
+  --ink-2: #9b968a;
+  --ink-3: #5f5b51;
+  --line: #2e2b24;
+  --line-strong: #423e34;
+
+  --accent: #ff6a3d;
+  --accent-hover: #ff855f;
+  --accent-ink: #1a0d06;
+  --accent-soft: #3a2014;
+
+  --danger: #ee6f66;
+  --danger-hover: #f28b84;
+  --danger-soft: #3a201d;
+  --warn: #d9a93f;
+  --warn-soft: #2e2714;
+  --ok: #63b283;
+  --ok-soft: #18281d;
+  --info: #8aa6ad;
+  --info-soft: #1c2426;
+
+  --star: #f0b341;
+
+  /* Toast — pinned dark in both themes */
+  --toast-bg: #181610;
+  --toast-ink: #f4f2ea;
+  --toast-ok: #8ed3a8;
+  --toast-danger: #f0958d;
+  --toast-warn: #e7c269;
+
+  --pop-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* ----------------------------------------------------------------
+   3. Legacy aliases — renderer.js inline styles reference these names
+   ---------------------------------------------------------------- */
+body {
+  --bg-primary: var(--bg);
+  --bg-secondary: var(--surface);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --border-color: var(--line);
+}

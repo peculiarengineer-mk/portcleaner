@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';">
+  <title>PortCleaner</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="popover.css">
+</head>
+<body>
+  <div class="popover-shell" id="popoverShell">
+    <header class="command-bar">
+      <div class="command-input-wrap" id="commandInputWrap">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10.75 10.75L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input
+          type="text"
+          id="popoverSearch"
+          class="command-input"
+          placeholder="Filter or type a port #..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Filter ports or type a port number"
+        >
+        <button
+          type="button"
+          id="quickFreeBtn"
+          class="quick-free-btn"
+          hidden
+          aria-label="Free matching port"
+        ></button>
+      </div>
+    </header>
+
+    <main class="port-list-area" id="portListArea">
+      <div class="port-list" id="portList" role="listbox" aria-label="Active listening ports"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <p class="empty-title" id="emptyTitle">No active ports</p>
+        <p class="empty-subtitle" id="emptySubtitle">Listening local ports will appear here.</p>
+      </div>
+
+      <div class="toast-host" aria-live="polite" aria-atomic="true">
+        <div class="popover-toast" id="popoverToast" role="status" hidden>
+          <span class="toast-text" id="toastText"></span>
+          <button type="button" class="toast-copy-btn" id="toastCopyBtn" hidden>Copy restart cmd</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="popover-footer">
+      <button type="button" class="footer-link-btn" id="openMainBtn">
+        <span>Open Full Window</span>
+        <span class="footer-arrow" aria-hidden="true">↗</span>
+      </button>
+
+      <div class="footer-actions">
+        <button
+          type="button"
+          class="footer-icon-btn"
+          id="refreshBtn"
+          title="Refresh ports"
+          aria-label="Refresh ports"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.45-3.72" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M13.5 2.75v2.75h-2.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="footer-icon-btn"
+          id="prefsBtn"
+          title="Preferences"
+          aria-label="Preferences"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="5.5" cy="4" r="1.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="10.5" cy="8" r="1.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="6.5" cy="12" r="1.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="popover.js"></script>
+</body>
+</html>
