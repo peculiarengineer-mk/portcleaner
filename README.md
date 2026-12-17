@@ -16,15 +16,10 @@ A powerful port management utility for macOS that helps you identify and manage 
 
 ### Download Pre-built App
 
-#### Signed Version (Recommended)
-For a signed and notarized version that launches without security warnings, visit:
-**[https://minorkeith.com/tools/portcleaner.html](https://minorkeith.com/tools/portcleaner.html)**
+Download the latest free release for macOS, Windows, or Linux from the [Releases](https://github.com/peculiarengineer-mk/portcleaner/releases) page.
 
-#### Unsigned Version (Free)
-Download the latest release from the [Releases](https://github.com/CHMGhost/portcleaner/releases) page.
-
-**Note:** The free version is not code-signed. On first launch:
-1. Right-click the app and select "Open" 
+**Note (macOS):** If a build is unsigned, on first launch:
+1. Right-click the app and select "Open"
 2. Click "Open" in the security dialog
 3. The app will launch and remember your preference
 
