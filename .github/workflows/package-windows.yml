@@ -1,0 +1,94 @@
+name: Package Windows (.exe)
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-windows:
+    name: Package Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read app version
+        id: meta
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build Windows Squirrel installer
+        run: npx electron-forge make --platform=win32 --arch=x64
+
+      - name: Package Setup.exe and portable zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.meta.outputs.version }}'
+          New-Item -ItemType Directory -Force -Path 'out/make' | Out-Null
+
+          $squirrelDir = 'out/make/squirrel.windows/x64'
+          $setupExe = Get-ChildItem -Path $squirrelDir -Filter '*.exe' | Select-Object -First 1
+          if (-not $setupExe) {
+            throw "Squirrel Setup.exe not found in $squirrelDir"
+          }
+          $destSetup = "out/make/PortCleaner-$version-win32-x64-Setup.exe"
+          Copy-Item -Path $setupExe.FullName -Destination $destSetup -Force
+
+          $appDir = 'out/PortCleaner-win32-x64'
+          if (-not (Test-Path "$appDir/PortCleaner.exe")) {
+            throw "Packaged executable not found at $appDir/PortCleaner.exe"
+          }
+          $destZip = "out/make/PortCleaner-$version-win32-x64.zip"
+          if (Test-Path $destZip) { Remove-Item $destZip -Force }
+          Compress-Archive -Path "$appDir/*" -DestinationPath $destZip -CompressionLevel Optimal
+
+          Get-Item $destSetup, $destZip | Select-Object Name, Length
+
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.meta.outputs.version }}'
+          $files = @(
+            "PortCleaner-$version-win32-x64-Setup.exe",
+            "PortCleaner-$version-win32-x64.zip"
+          )
+          $checksumLines = foreach ($file in $files) {
+            $hash = (Get-FileHash -Path "out/make/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $file"
+          }
+          $checksumPath = 'out/make/SHA256SUMS-windows.txt'
+          $checksumLines | Out-File -FilePath $checksumPath -Encoding utf8
+          Get-Content $checksumPath
+
+      - name: Upload Windows package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: portcleaner-windows-packages
+          path: |
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-win32-x64-Setup.exe
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-win32-x64.zip
+            out/make/SHA256SUMS-windows.txt
+          retention-days: 30
+          if-no-files-found: error

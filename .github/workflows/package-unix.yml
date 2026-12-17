@@ -1,0 +1,170 @@
+name: Package Linux & Unix
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-unix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-unix:
+    name: Package Linux & Unix (x64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Linux packaging tools
+        run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg rpm
+
+      - name: Read app version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build .deb and .rpm packages
+        run: npx electron-forge make --platform=linux --arch=x64 --targets=@electron-forge/maker-deb,@electron-forge/maker-rpm
+
+      - name: Collect .deb and .rpm packages
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          mkdir -p out/make
+
+          DEB_SRC=$(find out/make/deb/x64 -maxdepth 1 -type f -name '*.deb' | head -n 1)
+          if [ -z "${DEB_SRC}" ]; then
+            echo "Expected .deb package not found in out/make/deb/x64" >&2
+            exit 1
+          fi
+          cp "${DEB_SRC}" "out/make/PortCleaner-${VERSION}-linux-x64.deb"
+
+          RPM_SRC=$(find out/make/rpm/x64 -maxdepth 1 -type f -name '*.rpm' | head -n 1)
+          if [ -z "${RPM_SRC}" ]; then
+            echo "Expected .rpm package not found in out/make/rpm/x64" >&2
+            exit 1
+          fi
+          cp "${RPM_SRC}" "out/make/PortCleaner-${VERSION}-linux-x64.rpm"
+
+          ls -lh \
+            "out/make/PortCleaner-${VERSION}-linux-x64.deb" \
+            "out/make/PortCleaner-${VERSION}-linux-x64.rpm"
+
+      - name: Build universal tarball
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          APP_DIR="out/PortCleaner-linux-x64"
+          if [ ! -d "${APP_DIR}" ]; then
+            echo "Expected packaged Linux app directory not found: ${APP_DIR}" >&2
+            exit 1
+          fi
+
+          TARBALL="out/make/PortCleaner-${VERSION}-linux-x64.tar.gz"
+          tar -czf "${TARBALL}" -C out PortCleaner-linux-x64
+          ls -lh "${TARBALL}"
+
+      - name: Create self-extracting installer
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          APP_DIR="out/PortCleaner-linux-x64"
+          if [ ! -d "${APP_DIR}" ]; then
+            echo "Expected packaged Linux app directory not found: ${APP_DIR}" >&2
+            exit 1
+          fi
+
+          mkdir -p out/make
+          INSTALLER="out/make/PortCleaner-${VERSION}-linux-x64.sh"
+
+          cat > "${INSTALLER}" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          INSTALL_DIR="${HOME}/.local/share/portcleaner"
+          BIN_DIR="${HOME}/.local/bin"
+          DESKTOP_DIR="${HOME}/.local/share/applications"
+
+          echo "Installing PortCleaner to ${INSTALL_DIR}..."
+          rm -rf "${INSTALL_DIR}"
+          mkdir -p "${INSTALL_DIR}" "${BIN_DIR}" "${DESKTOP_DIR}"
+
+          ARCHIVE_LINE=$(awk '/^__ARCHIVE_BELOW__$/{print NR + 1; exit 0;}' "$0")
+          tail -n +"${ARCHIVE_LINE}" "$0" | tar -xz -C "${INSTALL_DIR}"
+
+          ln -sf "${INSTALL_DIR}/PortCleaner" "${BIN_DIR}/portcleaner"
+
+          cat > "${DESKTOP_DIR}/portcleaner.desktop" << DESKTOP_EOF
+          [Desktop Entry]
+          Type=Application
+          Name=PortCleaner
+          Comment=Port management utility for developers
+          Exec=${INSTALL_DIR}/PortCleaner %U
+          Terminal=false
+          Categories=Development;Utility;
+          StartupWMClass=PortCleaner
+          DESKTOP_EOF
+
+          echo "PortCleaner installed successfully."
+          echo "Run 'portcleaner' (ensure ${BIN_DIR} is in your PATH) or launch it from your application menu."
+          exit 0
+          __ARCHIVE_BELOW__
+          EOF
+
+          tar -cz -C "${APP_DIR}" . >> "${INSTALLER}"
+          chmod +x "${INSTALLER}"
+          ls -lh "${INSTALLER}"
+
+      - name: Verify self-extracting archive payload
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          INSTALLER="out/make/PortCleaner-${VERSION}-linux-x64.sh"
+          ARCHIVE_LINE=$(awk '/^__ARCHIVE_BELOW__$/{print NR + 1; exit 0;}' "${INSTALLER}")
+          test -n "${ARCHIVE_LINE}"
+          ENTRIES=$(tail -n +"${ARCHIVE_LINE}" "${INSTALLER}" | tar -tz)
+          printf '%s\n' "${ENTRIES}" | head -n 5
+
+      - name: Generate SHA256 checksums
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          (
+            cd out/make
+            sha256sum \
+              "PortCleaner-${VERSION}-linux-x64.sh" \
+              "PortCleaner-${VERSION}-linux-x64.tar.gz" \
+              "PortCleaner-${VERSION}-linux-x64.deb" \
+              "PortCleaner-${VERSION}-linux-x64.rpm" \
+              > SHA256SUMS-unix.txt
+          )
+          cat out/make/SHA256SUMS-unix.txt
+
+      - name: Upload Linux & Unix package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: portcleaner-unix-packages
+          path: |
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-linux-x64.sh
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-linux-x64.tar.gz
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-linux-x64.deb
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-linux-x64.rpm
+            out/make/SHA256SUMS-unix.txt
+          retention-days: 30
+          if-no-files-found: error

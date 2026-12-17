@@ -1,0 +1,104 @@
+name: Package macOS
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-macos:
+    name: Package macOS (arm64 & x64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read app version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Package macOS arm64 and x64
+        run: |
+          npx electron-forge package --platform=darwin --arch=arm64
+          npx electron-forge package --platform=darwin --arch=x64
+
+      - name: Create DMGs and ZIPs
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          mkdir -p out/make
+
+          for ARCH in arm64 x64; do
+            APP_PATH="out/PortCleaner-darwin-${ARCH}/PortCleaner.app"
+            if [ ! -d "${APP_PATH}" ]; then
+              echo "Expected app bundle not found: ${APP_PATH}" >&2
+              exit 1
+            fi
+
+            STAGE_DIR="$(mktemp -d)"
+            ditto "${APP_PATH}" "${STAGE_DIR}/PortCleaner.app"
+            ln -s /Applications "${STAGE_DIR}/Applications"
+
+            DMG_PATH="out/make/PortCleaner-${VERSION}-darwin-${ARCH}.dmg"
+            rm -f "${DMG_PATH}"
+            hdiutil create \
+              -volname "PortCleaner ${VERSION}" \
+              -srcfolder "${STAGE_DIR}" \
+              -ov \
+              -format UDZO \
+              "${DMG_PATH}"
+            rm -rf "${STAGE_DIR}"
+
+            ZIP_PATH="out/make/PortCleaner-${VERSION}-darwin-${ARCH}.zip"
+            rm -f "${ZIP_PATH}"
+            ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "${ZIP_PATH}"
+
+            ls -lh "${DMG_PATH}" "${ZIP_PATH}"
+          done
+
+      - name: Generate SHA256 checksums
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          (
+            cd out/make
+            shasum -a 256 \
+              "PortCleaner-${VERSION}-darwin-arm64.dmg" \
+              "PortCleaner-${VERSION}-darwin-arm64.zip" \
+              "PortCleaner-${VERSION}-darwin-x64.dmg" \
+              "PortCleaner-${VERSION}-darwin-x64.zip" \
+              > SHA256SUMS-macos.txt
+          )
+          cat out/make/SHA256SUMS-macos.txt
+
+      - name: Upload macOS package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: portcleaner-macos-packages
+          path: |
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-darwin-arm64.dmg
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-darwin-arm64.zip
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-darwin-x64.dmg
+            out/make/PortCleaner-${{ steps.meta.outputs.version }}-darwin-x64.zip
+            out/make/SHA256SUMS-macos.txt
+          retention-days: 30
+          if-no-files-found: error
